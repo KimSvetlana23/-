@@ -1,9 +1,10 @@
+HTML
 <!DOCTYPE html>
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Учет расходов и контроль бюджета</title>
+  <title>Учет расходов и лимит бюджета</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="manifest" href="./manifest.webmanifest">
   <meta name="theme-color" content="#16a34a">
@@ -15,6 +16,8 @@
     button.add-btn { background: #16a34a; color: white; border: none; font-weight: bold; cursor: pointer; }
     .total-box { margin-top: 15px; padding: 12px; background: #f1f5f9; border-radius: 4px; font-weight: bold; text-align: right; color: #1e293b; transition: 0.3s; }
     .over-budget { background: #fee2e2 !important; color: #dc2626 !important; border: 1px solid #fca5a5; }
+    .rem-box { margin-top: 8px; font-size: 14px; font-weight: bold; text-align: right; color: #16a34a; }
+    .rem-over { color: #dc2626 !important; }
     .alert-msg { color: #dc2626; font-size: 13px; font-weight: bold; margin-top: 5px; display: none; text-align: right; }
     ul { list-style: none; padding: 0; margin-top: 15px; }
     li { background: #ffffff; padding: 10px; border: 1px solid #e2e8f0; margin-bottom: 5px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
@@ -37,6 +40,11 @@
     <div class="total-box" id="totalBox">
       <span>Итоговая сумма:</span> <span id="totalSum">0</span> ₸
     </div>
+    
+    <div class="rem-box" id="remBox">
+      <span>Остаток бюджета:</span> <span id="remSum">0</span> ₸
+    </div>
+    
     <div class="alert-msg" id="alertMsg">⚠️ Превышение лимита бюджета!</div>
 
     <ul id="expenseList"></ul>
@@ -109,13 +117,30 @@
 
       const limit = parseFloat(document.getElementById('budgetLimit').value);
       const totalBox = document.getElementById('totalBox');
+      const remBox = document.getElementById('remBox');
+      const remSum = document.getElementById('remSum');
       const alertMsg = document.getElementById('alertMsg');
 
-      if (!isNaN(limit) && limit > 0 && total > limit) {
-        totalBox.classList.add('over-budget');
-        alertMsg.style.display = 'block';
+      if (!isNaN(limit) && limit > 0) {
+        const remaining = limit - total;
+        remBox.style.display = 'block';
+
+        if (remaining < 0) {
+          totalBox.classList.add('over-budget');
+          remBox.classList.add('rem-over');
+          remBox.querySelector('span').textContent = 'Перерасход:';
+          remSum.textContent = remaining.toLocaleString();
+          alertMsg.style.display = 'block';
+        } else {
+          totalBox.classList.remove('over-budget');
+          remBox.classList.remove('rem-over');
+          remBox.querySelector('span').textContent = 'Остаток бюджета:';
+          remSum.textContent = remaining.toLocaleString();
+          alertMsg.style.display = 'none';
+        }
       } else {
         totalBox.classList.remove('over-budget');
+        remBox.style.display = 'none';
         alertMsg.style.display = 'none';
       }
     }
