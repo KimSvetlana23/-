@@ -3,16 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Учет расходов</title>
+  <title>Учет расходов и контроль бюджета</title>
+  <link rel="stylesheet" href="./style.css">
   <link rel="manifest" href="./manifest.webmanifest">
   <meta name="theme-color" content="#16a34a">
   <style>
     body { font-family: Arial, sans-serif; margin: 20px; background-color: #f8fafc; }
     .container { max-width: 500px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
-    h2 { text-align: center; color: #0f172a; margin-bottom: 5px; }
+    h2 { text-align: center; color: #0f172a; margin-bottom: 15px; }
     input, button { width: 100%; padding: 10px; margin-top: 10px; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 4px; }
     button.add-btn { background: #16a34a; color: white; border: none; font-weight: bold; cursor: pointer; }
-    .total-box { margin-top: 15px; padding: 10px; background: #f1f5f9; border-radius: 4px; font-weight: bold; text-align: right; color: #1e293b; }
+    .total-box { margin-top: 15px; padding: 12px; background: #f1f5f9; border-radius: 4px; font-weight: bold; text-align: right; color: #1e293b; transition: 0.3s; }
+    .over-budget { background: #fee2e2 !important; color: #dc2626 !important; border: 1px solid #fca5a5; }
+    .alert-msg { color: #dc2626; font-size: 13px; font-weight: bold; margin-top: 5px; display: none; text-align: right; }
     ul { list-style: none; padding: 0; margin-top: 15px; }
     li { background: #ffffff; padding: 10px; border: 1px solid #e2e8f0; margin-bottom: 5px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center; }
     .del-btn { background: #ef4444; color: white; border: none; width: auto; padding: 5px 10px; margin: 0; cursor: pointer; border-radius: 4px; }
@@ -20,15 +23,21 @@
 </head>
 <body>
   <div class="container">
-    <h2>Учет расходов</h2>
+    <h2>Учет расходов и лимит бюджета</h2>
     
+    <label style="font-size: 13px; color: #475569; font-weight: bold;">Лимит бюджета (₸):</label>
+    <input type="number" id="budgetLimit" placeholder="Введите лимит бюджета" onchange="saveLimit()" oninput="render()">
+
+    <hr style="margin-top: 15px; border: 0; border-top: 1px solid #e2e8f0;">
+
     <input type="text" id="nameInput" placeholder="Название расхода">
     <input type="number" id="amountInput" placeholder="Сумма (₸)">
-    <button class="add-btn" onclick="addExpense()">Добавить</button>
+    <button class="add-btn" onclick="addExpense()">Добавить расход</button>
 
-    <div class="total-box">
+    <div class="total-box" id="totalBox">
       <span>Итоговая сумма:</span> <span id="totalSum">0</span> ₸
     </div>
+    <div class="alert-msg" id="alertMsg">⚠️ Превышение лимита бюджета!</div>
 
     <ul id="expenseList"></ul>
   </div>
@@ -40,6 +49,16 @@
 
     function saveExpenses(expenses) {
       localStorage.setItem('pwa_expenses', JSON.stringify(expenses));
+    }
+
+    function saveLimit() {
+      const limit = document.getElementById('budgetLimit').value;
+      localStorage.setItem('pwa_budget_limit', limit);
+    }
+
+    function loadLimit() {
+      const limit = localStorage.getItem('pwa_budget_limit') || '';
+      document.getElementById('budgetLimit').value = limit;
     }
 
     function addExpense() {
@@ -87,14 +106,27 @@
       });
 
       document.getElementById('totalSum').textContent = total.toLocaleString();
+
+      const limit = parseFloat(document.getElementById('budgetLimit').value);
+      const totalBox = document.getElementById('totalBox');
+      const alertMsg = document.getElementById('alertMsg');
+
+      if (!isNaN(limit) && limit > 0 && total > limit) {
+        totalBox.classList.add('over-budget');
+        alertMsg.style.display = 'block';
+      } else {
+        totalBox.classList.remove('over-budget');
+        alertMsg.style.display = 'none';
+      }
     }
 
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('./sw.js')
-        .then(() => console.log('SW зарегистрирован'))
-        .catch(err => console.error('Ошибка SW:', err));
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(console.error);
+      });
     }
 
+    loadLimit();
     render();
   </script>
 </body>
